@@ -100,10 +100,10 @@ Customers are the only users who sign up by themselves (magic link, password, Go
 ```mermaid
 stateDiagram-v2
     [*] --> HELD: customer picks a slot (POST /bookings)
-    HELD --> CONFIRMED: payment.succeeded webhook
+    HELD --> CONFIRMED: Stripe payment_intent.succeeded webhook
     HELD --> CONFIRMED: deposit = 0 (no payment needed)
     HELD --> EXPIRED: hold timeout (job / lazy release)
-    HELD --> CANCELLED: customer abandons / payment.failed (final)
+    HELD --> CANCELLED: customer abandons (a declined card is not final: retry until hold expiry)
     CONFIRMED --> CONFIRMED: rescheduled (new time, same booking)
     CONFIRMED --> CANCELLED: customer / receptionist cancels
     CONFIRMED --> COMPLETED: staff marks done

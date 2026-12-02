@@ -21,7 +21,7 @@
 | [F08](./features/F08-booking-history-and-customer-search.md)   | Booking history & customer search                                     | 2     | 1.11      | Not started         |
 | [F09](./features/F09-audit-log.md)                             | Audit log                                                             | 1–2   | 1.13      | 🚧 table            |
 | [F10](./features/F10-deposits-and-payments.md)                 | Deposits & payments                                                   | 3     | 2.5, 1.12 | Not started         |
-| [F11](./features/F11-payment-provider-and-inbound-webhooks.md) | FakePay & inbound webhooks                                            | 3     | 2.15      | Not started         |
+| [F11](./features/F11-payment-provider-and-inbound-webhooks.md) | Stripe & inbound webhooks                                             | 3     | 2.15      | Not started         |
 | [F12](./features/F12-payment-resilience.md)                    | Payment resilience                                                    | 3     | 2.4       | Not started         |
 | [F13](./features/F13-outbound-webhooks.md)                     | Outbound webhooks & outbox                                            | 3     | 2.15      | Not started         |
 | [F14](./features/F14-notifications.md)                         | Notifications                                                         | 4     | 2.13      | Not started         |

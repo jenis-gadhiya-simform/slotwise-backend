@@ -22,7 +22,7 @@ graph LR
     F09 --> F07
     F07 --> F08[F08 History & search]
     F07 --> F10[F10 Deposits & payments]
-    F10 --> F11[F11 FakePay + inbound webhooks]
+    F10 --> F11[F11 Stripe + inbound webhooks]
     F11 --> F12[F12 Payment resilience]
     F07 --> F13[F13 Outbound webhooks + outbox]
     F13 --> F14[F14 Notifications]
@@ -69,16 +69,16 @@ graph LR
 
 ## Phase 3 — Payments & webhooks (weeks 7–9)
 
-| Order | Feature                                                                                   | Modules   | Key learning                                                  |
-| ----- | ----------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------- |
-| 1     | [F13 Outbound webhooks + outbox](./features/F13-outbound-webhooks.md)                     | 2.15      | `@nestjs/outbox`: the event pipeline the rest of the app uses |
-| 2     | [F10 Deposits & payments](./features/F10-deposits-and-payments.md)                        | 2.5, 1.12 | `@nestjs/idempotency`, three layers of "charge once"          |
-| 3     | [F11 FakePay + inbound webhooks](./features/F11-payment-provider-and-inbound-webhooks.md) | 2.15      | HMAC verify, dedupe, async processing, out-of-order events    |
-| 4     | [F12 Payment resilience](./features/F12-payment-resilience.md)                            | 2.4       | `@nestjs/resilience`: timeout, retry, circuit breaker         |
+| Order | Feature                                                                                  | Modules   | Key learning                                                  |
+| ----- | ---------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------- |
+| 1     | [F13 Outbound webhooks + outbox](./features/F13-outbound-webhooks.md)                    | 2.15      | `@nestjs/outbox`: the event pipeline the rest of the app uses |
+| 2     | [F10 Deposits & payments](./features/F10-deposits-and-payments.md)                       | 2.5, 1.12 | `@nestjs/idempotency`, three layers of "charge once"          |
+| 3     | [F11 Stripe + inbound webhooks](./features/F11-payment-provider-and-inbound-webhooks.md) | 2.15      | Stripe signature verify, dedupe, async processing, ordering   |
+| 4     | [F12 Payment resilience](./features/F12-payment-resilience.md)                           | 2.4       | `@nestjs/resilience`: timeout, retry, circuit breaker         |
 
 Outbox comes first in this phase because payments, notifications, caching and real-time all publish through it.
 
-**Milestone (demo):** double-click "Pay deposit" → one charge. FakePay sends the webhook twice and out of order → booking confirmed once. Set `FAKEPAY_DOWN=true` → slot stays held, breaker opens, payment completes when FakePay returns. A sample receiver gets signed `booking.confirmed` webhooks.
+**Milestone (demo):** double-click "Pay deposit" → one Stripe charge (test mode). `stripe events resend` delivers the webhook again and out of order → booking confirmed once. Put the provider in "down" mode (`FakeStripeProvider`) → slot stays held, breaker opens, payment completes when it returns. A sample receiver gets signed `booking.confirmed` webhooks.
 
 ## Phase 4 — Async & live experience (weeks 10–12)
 
