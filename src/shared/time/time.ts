@@ -1,3 +1,12 @@
+import { TZDate } from '@date-fns/tz';
+import {
+  areIntervalsOverlapping,
+  format,
+  isBefore,
+  isValid,
+  parseISO,
+} from 'date-fns';
+import { enIN } from 'date-fns/locale';
 import { z } from 'zod';
 
 /**
@@ -6,6 +15,9 @@ import { z } from 'zod';
  *   and returns ISO 8601 strings with a `Z` suffix only; offsets are refused.
  * - `DISPLAY_TIMEZONE` is used **only** for emails, reports and job
  *   schedules. Never in the API, the database or env.
+ * - Date arithmetic and formatting go through date-fns (`@date-fns/utc` for
+ *   UTC-pinned calendar maths, `@date-fns/tz` for `DISPLAY_TIMEZONE`), not
+ *   hand-written millisecond maths.
  */
 export const DISPLAY_TIMEZONE = 'Asia/Kolkata';
 
@@ -15,7 +27,7 @@ export const DISPLAY_TIMEZONE = 'Asia/Kolkata';
  */
 export const utcInstantSchema = z.iso
   .datetime({ offset: false, local: false })
-  .transform((value) => new Date(value));
+  .transform((value) => parseISO(value));
 
 /** Parses an ISO 8601 UTC string (`…Z`) to a `Date`; throws on anything else. */
 export function parseUtc(value: string): Date {
@@ -52,43 +64,29 @@ export interface TimeRange {
 export function rangesOverlap(a: TimeRange, b: TimeRange): boolean {
   assertValidRange(a);
   assertValidRange(b);
-  return (
-    a.start.getTime() < b.end.getTime() && b.start.getTime() < a.end.getTime()
-  );
+  return areIntervalsOverlapping(a, b);
 }
 
 function assertValidRange({ start, end }: TimeRange): void {
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+  if (!isValid(start) || !isValid(end)) {
     throw new RangeError('Invalid date in time range');
   }
-  if (start.getTime() >= end.getTime()) {
+  if (!isBefore(start, end)) {
     throw new RangeError('Time range must end after it starts');
   }
 }
 
-const emailFormatter = new Intl.DateTimeFormat('en-IN', {
-  timeZone: DISPLAY_TIMEZONE,
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-  timeZoneName: 'short',
-});
+/**
+ * Short name of `DISPLAY_TIMEZONE`. A constant because India has no daylight
+ * saving time; `Intl` only gives "GMT+5:30" outside the `en-IN` locale.
+ */
+export const DISPLAY_TIMEZONE_ABBREVIATION = 'IST';
 
 /**
  * Formats an instant in `DISPLAY_TIMEZONE` for people to read:
  * `Tue, 24 Nov 2026, 3:30 pm IST`. For emails, reports and job logs only.
- * Built from parts so the punctuation doesn't change with the ICU version.
  */
 export function formatForEmail(instant: Date): string {
-  const part = Object.fromEntries(
-    emailFormatter
-      .formatToParts(instant)
-      .map(({ type, value }) => [type, value]),
-  ) as Record<Intl.DateTimeFormatPartTypes, string>;
-  const dayPeriod = part.dayPeriod.toLowerCase();
-  return `${part.weekday}, ${part.day} ${part.month} ${part.year}, ${part.hour}:${part.minute} ${dayPeriod} ${part.timeZoneName}`;
+  const local = new TZDate(instant, DISPLAY_TIMEZONE);
+  return `${format(local, 'EEE, d MMM yyyy, h:mm aaa', { locale: enIN })} ${DISPLAY_TIMEZONE_ABBREVIATION}`;
 }

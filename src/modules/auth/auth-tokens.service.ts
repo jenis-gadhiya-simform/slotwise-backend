@@ -1,3 +1,9 @@
+import {
+  millisecondsInDay,
+  millisecondsInHour,
+  millisecondsInMinute,
+  millisecondsInSecond,
+} from 'date-fns/constants';
 import { Injectable } from '@nestjs/common';
 import { TokenService } from '@nestjs/authentication';
 import type { Request, Response } from 'express';
@@ -25,7 +31,12 @@ const PACKAGE_SIGN_IN_METHOD = {
   [SignInMethod.OIDC]: 'oidc',
 } as const satisfies Record<SignInMethod, string>;
 
-const UNIT_MS = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+const UNIT_MS = {
+  s: millisecondsInSecond,
+  m: millisecondsInMinute,
+  h: millisecondsInHour,
+  d: millisecondsInDay,
+} as const;
 
 /** `30d` → milliseconds (the env schema guarantees the format). */
 export function durationToMs(duration: string): number {

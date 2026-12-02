@@ -1,3 +1,4 @@
+import { millisecondsInHour } from 'date-fns/constants';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import {
   MemberRole,
@@ -407,7 +408,7 @@ export class MembersService {
         {
           ...common,
           actionUrl: email.link.url,
-          expiresInHours: SETUP_TOKEN_TTL_MS / 3_600_000,
+          expiresInHours: SETUP_TOKEN_TTL_MS / millisecondsInHour,
         },
         // One email per link: a resend makes a new link, so a new job.
         {

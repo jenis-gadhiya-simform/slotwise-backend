@@ -1,3 +1,5 @@
+import { addMilliseconds } from 'date-fns';
+import { millisecondsInMinute } from 'date-fns/constants';
 import { Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../../shared/database/prisma.service.js';
@@ -65,7 +67,7 @@ export class PasswordResetService {
           userId: user.id,
           purpose: AccountTokenPurpose.RESET,
           tokenHash,
-          expiresAt: new Date(now.getTime() + STAFF_RESET_TOKEN_TTL_MS),
+          expiresAt: addMilliseconds(now, STAFF_RESET_TOKEN_TTL_MS),
         },
         now,
       );
@@ -75,7 +77,7 @@ export class PasswordResetService {
         {
           name: user.name,
           actionUrl: appLink(LINK_PATHS.staffPasswordReset, { token }),
-          expiresInMinutes: STAFF_RESET_TOKEN_TTL_MS / 60_000,
+          expiresInMinutes: STAFF_RESET_TOKEN_TTL_MS / millisecondsInMinute,
         },
         { jobId },
       );
@@ -89,7 +91,7 @@ export class PasswordResetService {
         accountId,
         purpose: MagicLinkPurpose.RESET,
         tokenHash,
-        expiresAt: new Date(now.getTime() + CUSTOMER_RESET_TOKEN_TTL_MS),
+        expiresAt: addMilliseconds(now, CUSTOMER_RESET_TOKEN_TTL_MS),
       },
       now,
     );
@@ -98,7 +100,7 @@ export class PasswordResetService {
       email,
       {
         actionUrl: appLink(LINK_PATHS.customerPasswordReset, { token }),
-        expiresInMinutes: CUSTOMER_RESET_TOKEN_TTL_MS / 60_000,
+        expiresInMinutes: CUSTOMER_RESET_TOKEN_TTL_MS / millisecondsInMinute,
       },
       { jobId },
     );

@@ -1,3 +1,4 @@
+import { millisecondsInMinute } from 'date-fns/constants';
 import { Controller, Get, HttpStatus, Param, Query, Res } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import {
@@ -36,7 +37,9 @@ export const OIDC_TX_COOKIE = '__Host-oidc_tx';
 
 /** Per client IP, like the other sign-in routes. */
 const AuthThrottle = () =>
-  Throttle({ default: { limit: env.AUTH_THROTTLE_LIMIT, ttl: 60_000 } });
+  Throttle({
+    default: { limit: env.AUTH_THROTTLE_LIMIT, ttl: millisecondsInMinute },
+  });
 
 /**
  * Customer sign-in with Google and Microsoft (F02 v2). Both routes are

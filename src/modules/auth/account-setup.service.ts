@@ -1,3 +1,4 @@
+import { addMilliseconds } from 'date-fns';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import {
@@ -66,7 +67,7 @@ export class AccountSetupService {
   ): Promise<SetupLink> {
     const now = new Date();
     const { token, tokenHash } = generateOneTimeToken();
-    const expiresAt = new Date(now.getTime() + SETUP_TOKEN_TTL_MS);
+    const expiresAt = addMilliseconds(now, SETUP_TOKEN_TTL_MS);
     await this.tokens.replace(
       { userId, purpose: AccountTokenPurpose.SETUP, tokenHash, expiresAt },
       now,

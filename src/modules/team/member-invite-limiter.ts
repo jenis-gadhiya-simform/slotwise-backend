@@ -1,10 +1,11 @@
+import { millisecondsInHour } from 'date-fns/constants';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-redis/client';
 import type { RedisClientType } from 'redis';
 import { env } from '../../config/env.js';
 import { DomainError, ErrorCode } from '../../shared/errors/domain-error.js';
 
-const WINDOW_MS = 60 * 60 * 1000;
+const WINDOW_MS = millisecondsInHour;
 
 /**
  * Caps the invitation emails one business can trigger (add member + resend

@@ -1,3 +1,4 @@
+import { millisecondsInMinute } from 'date-fns/constants';
 import {
   Body,
   Controller,
@@ -47,7 +48,9 @@ import { SignInMethod } from './auth.types.js';
 
 /** Per client IP; the per-email limit is `AuthRateLimiter`. */
 const AuthThrottle = () =>
-  Throttle({ default: { limit: env.AUTH_THROTTLE_LIMIT, ttl: 60_000 } });
+  Throttle({
+    default: { limit: env.AUTH_THROTTLE_LIMIT, ttl: millisecondsInMinute },
+  });
 
 const tokensExample = {
   accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…',

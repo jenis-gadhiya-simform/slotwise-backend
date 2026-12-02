@@ -34,6 +34,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
+    "@date-fns/utc": "^2.1.1",
     "@nestjs-redis/client": "^2.0.1",
     "@nestjs-redis/throttler-storage": "^2.0.1",
     "@nestjs/authentication": "^0.1.7",
@@ -50,6 +52,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bullmq": "^6.7.8",
+    "date-fns": "^4.4.0",
     "helmet": "^8.3.0",
     "ioredis": "^6.0.0",
     "nestjs-pino": "^5.3.2",

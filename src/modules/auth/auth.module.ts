@@ -1,3 +1,4 @@
+import { millisecondsInMinute } from 'date-fns/constants';
 import { Module } from '@nestjs/common';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { env } from '../../config/env.js';
@@ -60,7 +61,7 @@ export const TOKEN_AUDIENCE = 'slotwise-api';
       oidc: {
         callbackUrl: socialCallbackUrl(),
         providers: socialProviderConfigs(),
-        transactionTtl: `${SOCIAL_LOGIN_TTL_MS / 60_000}m`,
+        transactionTtl: `${SOCIAL_LOGIN_TTL_MS / millisecondsInMinute}m`,
       },
     }),
     EmailModule,

@@ -1,14 +1,16 @@
+import { millisecondsInHour, millisecondsInMinute } from 'date-fns/constants';
+
 /** Lifetimes of emailed links (F02). */
-export const SETUP_TOKEN_TTL_MS = 72 * 60 * 60 * 1000;
-export const STAFF_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
-export const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
-export const CUSTOMER_RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+export const SETUP_TOKEN_TTL_MS = 72 * millisecondsInHour;
+export const STAFF_RESET_TOKEN_TTL_MS = 30 * millisecondsInMinute;
+export const MAGIC_LINK_TTL_MS = 15 * millisecondsInMinute;
+export const CUSTOMER_RESET_TOKEN_TTL_MS = 30 * millisecondsInMinute;
 
 /**
  * A customer without a password may set one within this long after a
  * magic-link sign-in ("a fresh magic-link session").
  */
-export const FRESH_SIGN_IN_MS = 15 * 60 * 1000;
+export const FRESH_SIGN_IN_MS = 15 * millisecondsInMinute;
 
 /** The refresh token travels only in this httpOnly cookie, scoped to /auth. */
 export const REFRESH_COOKIE = 'sw_refresh';
@@ -28,6 +30,6 @@ export const LINK_PATHS = {
 } as const;
 
 /** A social login, between the redirect to the provider and the callback. */
-export const SOCIAL_LOGIN_TTL_MS = 10 * 60 * 1000;
+export const SOCIAL_LOGIN_TTL_MS = 10 * millisecondsInMinute;
 /** A link intent (POST /me/identities/:provider/link) is single use, this long. */
-export const LINK_INTENT_TTL_MS = 5 * 60 * 1000;
+export const LINK_INTENT_TTL_MS = 5 * millisecondsInMinute;

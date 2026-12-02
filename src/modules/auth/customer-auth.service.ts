@@ -1,3 +1,9 @@
+import {
+  addMilliseconds,
+  differenceInMilliseconds,
+  fromUnixTime,
+} from 'date-fns';
+import { millisecondsInMinute } from 'date-fns/constants';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { PasswordHasher, type JwtClaims } from '@nestjs/authentication';
 import { DomainError, ErrorCode } from '../../shared/errors/domain-error.js';
@@ -45,7 +51,7 @@ export class CustomerAuthService {
         accountId,
         purpose: MagicLinkPurpose.LOGIN,
         tokenHash,
-        expiresAt: new Date(now.getTime() + MAGIC_LINK_TTL_MS),
+        expiresAt: addMilliseconds(now, MAGIC_LINK_TTL_MS),
       },
       now,
     );
@@ -54,7 +60,7 @@ export class CustomerAuthService {
       email,
       {
         actionUrl: appLink(LINK_PATHS.magicLink, { token, tenant: tenantSlug }),
-        expiresInMinutes: MAGIC_LINK_TTL_MS / 60_000,
+        expiresInMinutes: MAGIC_LINK_TTL_MS / millisecondsInMinute,
       },
       { jobId: `magic-link-${tokenHash.slice(0, 32)}` },
     );
@@ -123,6 +129,6 @@ export function isFreshPasswordlessSignIn(
   return (
     amr.some((method) => PASSWORDLESS_METHODS.includes(method)) &&
     typeof authTime === 'number' &&
-    nowMs - authTime * 1000 <= FRESH_SIGN_IN_MS
+    differenceInMilliseconds(nowMs, fromUnixTime(authTime)) <= FRESH_SIGN_IN_MS
   );
 }

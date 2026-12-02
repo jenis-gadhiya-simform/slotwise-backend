@@ -1,3 +1,4 @@
+import { millisecondsInMinute } from 'date-fns/constants';
 import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-redis/client';
@@ -5,7 +6,7 @@ import type { RedisClientType } from 'redis';
 import { env } from '../../config/env.js';
 import { DomainError, ErrorCode } from '../../shared/errors/domain-error.js';
 
-const WINDOW_MS = 60_000;
+const WINDOW_MS = millisecondsInMinute;
 
 /**
  * Per-email limit for sign-in, magic-link and password-reset requests

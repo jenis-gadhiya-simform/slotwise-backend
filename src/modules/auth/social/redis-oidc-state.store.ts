@@ -1,3 +1,4 @@
+import { differenceInMilliseconds } from 'date-fns';
 import { Injectable } from '@nestjs/common';
 import {
   AuthenticationStorage,
@@ -33,7 +34,7 @@ export class RedisOidcStateStore implements OidcStateStore {
   async saveOidcState(transaction: OidcTransaction): Promise<void> {
     const ttlMs = Math.max(
       1,
-      transaction.expiresAt.getTime() - transaction.createdAt.getTime(),
+      differenceInMilliseconds(transaction.expiresAt, transaction.createdAt),
     );
     await this.redis.set(key(transaction.state), JSON.stringify(transaction), {
       expiration: { type: 'PX', value: ttlMs },

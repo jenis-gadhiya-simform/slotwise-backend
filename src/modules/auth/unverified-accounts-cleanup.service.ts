@@ -1,8 +1,8 @@
+import { UTCDate } from '@date-fns/utc';
+import { subDays } from 'date-fns';
 import { Injectable, Logger } from '@nestjs/common';
 import { env } from '../../config/env.js';
 import { CustomerAccountsRepository } from './repositories/customer-accounts.repository.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Rows per DELETE: small enough for short locks, large enough to be quick. */
 export const PURGE_BATCH_SIZE = 500;
@@ -39,7 +39,8 @@ export class UnverifiedAccountsCleanupService {
     now: Date = new Date(),
     retentionDays: number = env.UNVERIFIED_ACCOUNT_RETENTION_DAYS,
   ): Promise<PurgeResult> {
-    const cutoff = new Date(now.getTime() - retentionDays * DAY_MS);
+    // UTC days: exactly retentionDays × 24 h, whatever the server's zone.
+    const cutoff = new Date(subDays(new UTCDate(now), retentionDays).getTime());
     let deleted = 0;
     let batches = 0;
     let truncated = false;

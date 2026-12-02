@@ -1,3 +1,4 @@
+import { millisecondsInHour } from 'date-fns/constants';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import {
   MemberRole,
@@ -272,7 +273,7 @@ export class TenantOnboardingService {
           name: email.owner.name,
           businessName: tenant.name,
           actionUrl: email.link.url,
-          expiresInHours: SETUP_TOKEN_TTL_MS / 3_600_000,
+          expiresInHours: SETUP_TOKEN_TTL_MS / millisecondsInHour,
         },
         { jobId },
       );
