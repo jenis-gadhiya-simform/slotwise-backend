@@ -4,6 +4,7 @@ import {
   millisecondsInMinute,
   millisecondsInSecond,
 } from 'date-fns/constants';
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { TokenService } from '@nestjs/authentication';
 import type { Request, Response } from 'express';
@@ -83,6 +84,7 @@ export class AuthTokensService {
       pa: principal.kind === AccountKind.STAFF && principal.isPlatformAdmin,
       amr: [method],
       auth_time: Math.floor(Date.now() / 1000),
+      sid: randomUUID(),
     };
     const pair = await this.tokens.issue(principal.id, {
       claims: { ...claims },
@@ -92,20 +94,33 @@ export class AuthTokensService {
     return this.toResponse(pair);
   }
 
-  /** Rotates the cookie's refresh token. A reused one is a 401 and revokes its family. */
+  /**
+   * Rotates the cookie's refresh token. A reused one is a 401 and revokes its
+   * family. A family started before access tokens carried `sid` gets one
+   * here, so its users keep their session.
+   */
   async refresh(refreshToken: string, res: Response) {
-    const pair = await this.tokens.refresh(refreshToken);
+    const pair = await this.tokens.refresh(refreshToken, {
+      claims: (current) =>
+        typeof current.sid === 'string'
+          ? current
+          : { ...current, sid: randomUUID() },
+    });
     this.setRefreshCookie(res, pair.refreshToken);
     return this.toResponse(pair);
   }
 
-  /** Signs this device out. Unknown tokens are ignored (RFC 7009). */
+  /**
+   * Signs this device out: revokes the refresh-token family, which also ends
+   * its access tokens (`JwtAuth` checks the session). Unknown tokens are
+   * ignored (RFC 7009).
+   */
   async signOut(refreshToken: string | undefined, res: Response) {
     if (refreshToken) await this.tokens.revoke(refreshToken);
     res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
   }
 
-  /** Ends every refresh-token family of the user (password changed or reset). */
+  /** Ends every session of the user, access tokens included (password changed or reset). */
   async signOutEverywhere(userId: string) {
     await this.tokens.revokeAll(userId);
   }

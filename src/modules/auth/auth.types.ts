@@ -46,6 +46,12 @@ export interface AccessTokenClaims {
   amr: SignInMethod[];
   /** Sign-in time, seconds since epoch; kept across refreshes. */
   auth_time: number;
+  /**
+   * Session id: one per sign-in, kept across refreshes and stored on the
+   * refresh-token family (`session_id`). `JwtAuth` rejects the access token
+   * once that family is revoked (logout, password reset, token reuse).
+   */
+  sid: string;
 }
 
 declare module '@nestjs/authentication' {

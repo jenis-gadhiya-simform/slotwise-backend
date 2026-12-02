@@ -308,6 +308,62 @@ describe('Authentication (e2e)', () => {
       expect(String(res.headers['set-cookie'])).toMatch(/sw_refresh=;/);
       await refresh(token).expect(401);
     });
+
+    it('logout ends the session’s access tokens at once, not at expiry', async () => {
+      await createActiveUser(prisma, {
+        email: 'out@x.example',
+        password: PASSWORD,
+      });
+      const login = await staffLogin('out@x.example', PASSWORD).expect(200);
+      const access = login.body.accessToken as string;
+      const cookie = refreshCookie(login)!;
+      // A second device stays signed in.
+      const other = await staffLogin('out@x.example', PASSWORD).expect(200);
+      expect(jwtPayload(access).sid).toEqual(expect.any(String));
+      expect(jwtPayload(access).sid).not.toBe(
+        jwtPayload(other.body.accessToken as string).sid,
+      );
+
+      // Refreshed tokens keep the session id, and die with it too.
+      const refreshed = await refresh(cookie).expect(200);
+      const refreshedAccess = refreshed.body.accessToken as string;
+      expect(jwtPayload(refreshedAccess).sid).toBe(jwtPayload(access).sid);
+
+      await http().get('/me').auth(access, { type: 'bearer' }).expect(200);
+      await http()
+        .post('/auth/logout')
+        .set('Cookie', `sw_refresh=${refreshCookie(refreshed)!}`)
+        .expect(204);
+
+      const res = await http()
+        .get('/me')
+        .auth(access, { type: 'bearer' })
+        .expect(401);
+      expect(res.body.error.code).toBe('UNAUTHENTICATED');
+      await http()
+        .get('/me')
+        .auth(refreshedAccess, { type: 'bearer' })
+        .expect(401);
+      await http()
+        .get('/me')
+        .auth(other.body.accessToken as string, { type: 'bearer' })
+        .expect(200);
+    });
+
+    it('a reused refresh token ends the family’s access tokens too', async () => {
+      await createActiveUser(prisma, {
+        email: 'reuse@x.example',
+        password: PASSWORD,
+      });
+      const login = await staffLogin('reuse@x.example', PASSWORD).expect(200);
+      const first = refreshCookie(login)!;
+      const rotated = await refresh(first).expect(200);
+      const access = rotated.body.accessToken as string;
+      await http().get('/me').auth(access, { type: 'bearer' }).expect(200);
+
+      await refresh(first).expect(401); // reuse revokes the family
+      await http().get('/me').auth(access, { type: 'bearer' }).expect(401);
+    });
   });
 
   describe('customer magic link', () => {
@@ -469,6 +525,7 @@ describe('Authentication (e2e)', () => {
       });
       const before = await staffLogin('forgot@x.example', PASSWORD).expect(200);
       const oldRefresh = refreshCookie(before)!;
+      const oldAccess = before.body.accessToken as string;
 
       const known = await http()
         .post('/auth/password/forgot')
@@ -500,6 +557,7 @@ describe('Authentication (e2e)', () => {
         .post('/auth/refresh')
         .set('Cookie', `sw_refresh=${oldRefresh}`)
         .expect(401);
+      await http().get('/me').auth(oldAccess, { type: 'bearer' }).expect(401);
       await http()
         .post('/auth/password/reset')
         .send({ token, accountType: 'staff', password: PASSWORD })

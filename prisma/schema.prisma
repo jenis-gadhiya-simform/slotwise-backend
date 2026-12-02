@@ -154,6 +154,10 @@ model RefreshTokenFamily {
   id        String    @id
   /// Null only for a family revoked before any of its tokens was saved.
   userId    String?   @map("user_id")
+  /// The `sid` claim of every access token this family mints. `JwtAuth`
+  /// rejects an access token whose family is revoked or gone, so sign-out
+  /// takes effect at once instead of when the access token expires.
+  sessionId String?   @unique @map("session_id") @db.Uuid
   expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

@@ -1,3 +1,4 @@
+import { isAfter } from 'date-fns';
 import { Injectable } from '@nestjs/common';
 import {
   AuthenticationStorage,
@@ -57,11 +58,15 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
     // The family row may already exist (rotation, or an early revocation):
     // keep its revokedAt, so a revoked family stays revoked.
+    // The session id (`sid` claim) never changes once set.
+    const sessionId =
+      typeof record.claims?.sid === 'string' ? record.claims.sid : null;
     await this.prisma.$executeRaw`
-      INSERT INTO refresh_token_family (id, user_id, expires_at)
-      VALUES (${record.familyId}, ${record.userId}, ${record.familyExpiresAt})
+      INSERT INTO refresh_token_family (id, user_id, expires_at, session_id)
+      VALUES (${record.familyId}, ${record.userId}, ${record.familyExpiresAt}, ${sessionId}::uuid)
       ON CONFLICT (id) DO UPDATE
-        SET user_id = EXCLUDED.user_id, expires_at = EXCLUDED.expires_at`;
+        SET user_id = EXCLUDED.user_id, expires_at = EXCLUDED.expires_at,
+            session_id = COALESCE(refresh_token_family.session_id, EXCLUDED.session_id)`;
     await this.prisma.refreshToken.create({
       data: {
         id: record.id,
@@ -104,6 +109,20 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
       select: { revokedAt: true },
     });
     return row?.revokedAt != null;
+  }
+
+  /**
+   * Whether the session behind an access token (`sid` claim) may still be
+   * used: its family exists, is not revoked and has not passed its absolute
+   * lifetime. Read by `JwtAuth` on every request.
+   */
+  async isSessionActive(sessionId: string, now = new Date()): Promise<boolean> {
+    const row = await this.prisma.refreshTokenFamily.findUnique({
+      where: { sessionId },
+      select: { revokedAt: true, expiresAt: true },
+    });
+    if (!row || row.revokedAt) return false;
+    return row.expiresAt === null || isAfter(row.expiresAt, now);
   }
 
   async revokeUserRefreshTokens(userId: string): Promise<void> {
